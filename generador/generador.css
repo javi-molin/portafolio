@@ -47,6 +47,7 @@ textarea { display: block; width: 100%; height: 300px; padding: 14px; border: 0;
 .hoja h4 { display: flex; justify-content: space-between; gap: 1em; margin: .55em 0 .15em; font-size: 1em; font-weight: 700; } .hoja h4 span { font-weight: 400; color: #55555f; white-space: nowrap; }
 .hoja li { position: relative; padding-left: 1.1em; margin-bottom: .14em; } .hoja li::before { content: '•'; position: absolute; left: .1em; color: var(--indigo); }
 .hoja .e { display: flex; justify-content: space-between; gap: 1em; } .hoja .e b { font-weight: 400; } .hoja .e span { color: #55555f; white-space: nowrap; }
+.hoja .nw, .hoja .e .nw { white-space: nowrap; color: inherit; }
 .hoja mark { color: inherit; background: none; } .ver .hoja mark { background: #ffeaa0; }
 
 @media (max-width: 1000px) { .mesa { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 40px; } textarea { height: 220px; } }
