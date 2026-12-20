@@ -1,0 +1,60 @@
+/* Generador de CV: mismo sistema del escritorio de molin.cl. La hoja usa el estilo del CV de Javi (Inter + índigo). */
+@font-face { font-family: 'Geist'; src: url('../assets/fonts/geist-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Geist Mono'; src: url('../assets/fonts/geist-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Pixelify Sans'; src: url('../assets/fonts/pixelify-sans-latin-wght-normal.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('../assets/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+:root { --tinta: #121212; --tinta-2: #5b5e66; --papel: #fff; --placa: #f1f1ee; --acento: #ffd84d; --borde: 1.5px solid var(--tinta); --indigo: #4a48c8; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; color: var(--tinta); font: 15px/1.5 'Geist', system-ui, sans-serif; background: radial-gradient(60vmax 60vmax at 0 0, #ffc9da, transparent), radial-gradient(60vmax 60vmax at 100% 0, #cfc8ff, transparent), radial-gradient(60vmax 60vmax at 0 100%, #ffdcb5, transparent), #d9f0ff; background-attachment: fixed; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, ul { margin: 0; } ul { padding: 0; list-style: none; }
+button, textarea, input { font: inherit; color: inherit; }
+button, label, summary { cursor: pointer; }
+:focus-visible { outline: 2.5px solid var(--tinta); outline-offset: 2px; }
+.barra { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 4px 20px; min-height: 44px; border-bottom: 1px solid var(--tinta); background: rgba(255,255,255,.6); font: 14px 'Pixelify Sans', monospace; }
+.barra h1 { font: inherit; } .barra a { color: inherit; display: inline-flex; gap: 10px; align-items: center; min-height: 36px; }
+.barra i { width: 9px; height: 9px; background: var(--acento); border: 1px solid var(--tinta); }
+.mesa { display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); gap: 24px; align-items: start; max-width: 1360px; margin: 0 auto; padding: 24px 24px 48px; }
+.panel { display: grid; gap: 24px; min-width: 0; }
+.ventana { min-width: 0; background: var(--papel); border: var(--borde); box-shadow: 4px 4px 0 var(--tinta); }
+.ventana__barra { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 14px; background: var(--acento); border-bottom: var(--borde); font: 15px 'Pixelify Sans', monospace; }
+.ventana__barra h2 { font: inherit; } .ventana__barra button { background: none; border: 0; text-decoration: underline; min-height: 36px; }
+textarea { display: block; width: 100%; height: 300px; padding: 14px; border: 0; resize: vertical; background: none; font: 14px/1.55 'Geist Mono', monospace; }
+.ventana__cuerpo { padding: 16px; display: grid; gap: 20px; }
+.cuenta { font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -.02em; }
+.suave, .ayuda { color: var(--tinta-2); font-size: 14px; }
+.grupo h3 { font-size: 15px; font-weight: 600; } .grupo p { margin: 2px 0 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 2px 10px; border: 1px solid var(--tinta); background: var(--papel); font-size: 14px; text-align: left; }
+.chip[aria-pressed="true"] { background: var(--acento); } .chip[aria-pressed="false"] { text-decoration: line-through; color: var(--tinta-2); }
+.chip--no { border-style: dashed; } .chip small { font-size: 12px; color: #55501f; } .chip--no small { color: var(--tinta-2); }
+.revisar li { padding: 8px 0; border-top: 1px solid #d5d7dc; font-size: 14px; } .revisar li:first-child { margin-top: 8px; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 14px 16px 0; }
+.boton { min-height: 44px; padding: 0 16px; border: var(--borde); background: var(--papel); font-weight: 600; font-size: 14px; }
+.boton--acento { background: var(--acento); } .boton:hover { background: var(--tinta); color: #fff; }
+.marca { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; font-size: 14px; }
+.ayuda { padding: 8px 16px 14px; }
+.marco { overflow: hidden; background: var(--placa); border-top: var(--borde); padding: 16px; }
+.aviso-flotante { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 12px 18px; background: var(--tinta); color: #fff; font-size: 14px; max-width: 90vw; z-index: 9; }
+
+/* La hoja: A4, una columna, texto seleccionable. --f es el tamaño base y lo ajusta generador.js. */
+.hoja { --f: 10.2pt; width: 210mm; min-height: 297mm; padding: 11mm 14mm 9mm; background: #fff; color: #1b1b22; font: 400 var(--f)/1.42 'Inter', Arial, sans-serif; transform-origin: 0 0; outline-offset: -2px; }
+.hoja h2 { color: var(--indigo); font-size: 2.35em; line-height: 1.1; font-weight: 700; letter-spacing: -.01em; text-transform: uppercase; }
+.hoja .t { margin-top: .25em; font-weight: 500; font-size: 1.05em; }
+.hoja .c { margin-top: .35em; color: #55555f; font-size: .95em; }
+.hoja .r { margin-top: .8em; padding-top: .8em; border-top: 2px solid var(--indigo); }
+.hoja h3 { margin: 1em 0 .4em; padding-bottom: .2em; border-bottom: 1px solid #c9c8ee; color: var(--indigo); font-size: 1em; font-weight: 700; }
+.hoja h4 { display: flex; justify-content: space-between; gap: 1em; margin: .55em 0 .15em; font-size: 1em; font-weight: 700; } .hoja h4 span { font-weight: 400; color: #55555f; white-space: nowrap; }
+.hoja li { position: relative; padding-left: 1.1em; margin-bottom: .14em; } .hoja li::before { content: '•'; position: absolute; left: .1em; color: var(--indigo); }
+.hoja .e { display: flex; justify-content: space-between; gap: 1em; } .hoja .e b { font-weight: 400; } .hoja .e span { color: #55555f; white-space: nowrap; }
+.hoja mark { color: inherit; background: none; } .ver .hoja mark { background: #ffeaa0; }
+
+@media (max-width: 1000px) { .mesa { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 40px; } textarea { height: 220px; } }
+@media (max-width: 480px) { .barra span { display: none; } .acciones .boton { flex: 1 1 100%; } }
+@page { size: A4; margin: 0; }
+@media print {
+  body { background: #fff; min-height: 0; } .barra, .panel, .acciones, .ayuda, .aviso-flotante, .ventana__barra { display: none !important; }
+  .mesa { display: block; padding: 0; max-width: none; margin: 0; } .ventana--cv { border: 0; box-shadow: none; }
+  .marco { padding: 0; border: 0; overflow: visible; height: auto !important; background: none; }
+  .hoja { transform: none !important; min-height: 0; } .ver .hoja mark { background: none; }
+}

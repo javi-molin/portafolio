@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Generador de CV — Javi Molin</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="generador.css">
+</head>
+<body>
+<header class="barra">
+  <a href="../"><i aria-hidden="true"></i>molin.cl</a>
+  <h1>Generador de CV</h1>
+  <span>Uso personal</span>
+</header>
+
+<main class="mesa">
+  <div class="panel">
+    <section class="ventana">
+      <div class="ventana__barra"><label for="aviso">aviso.txt</label><button type="button" id="limpiar" class="suave">Borrar</button></div>
+      <textarea id="aviso" spellcheck="false" placeholder="Pega aquí el aviso completo: cargo, funciones y requisitos."></textarea>
+    </section>
+
+    <section class="ventana" id="resultado" aria-live="polite" hidden>
+      <div class="ventana__barra"><h2>palabras-clave.txt</h2></div>
+      <div class="ventana__cuerpo" id="analisis"></div>
+    </section>
+  </div>
+
+  <section class="ventana ventana--cv">
+    <div class="ventana__barra"><h2>cv.pdf</h2><span id="paginas"></span></div>
+    <div class="acciones">
+      <button type="button" class="boton boton--acento" id="pdf">Guardar PDF</button>
+      <button type="button" class="boton" id="texto">Copiar texto</button>
+      <button type="button" class="boton" id="claude">Copiar pedido para Claude</button>
+      <label class="marca"><input type="checkbox" id="ver" checked> Destacar palabras</label>
+    </div>
+    <p class="ayuda" id="ayuda">Este es tu CV base. Pega un aviso y se reordena solo.</p>
+    <div class="marco" id="marco"><article class="hoja" id="hoja" contenteditable="true" spellcheck="false" aria-label="CV editable"></article></div>
+  </section>
+</main>
+<p class="aviso-flotante" id="flotante" role="status" hidden></p>
+<script src="../assets/js/cv-base.js"></script>
+<script src="generador.js"></script>
+</body>
+</html>
