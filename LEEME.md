@@ -26,6 +26,14 @@ Para verlo en tu computador, abre `index.html` con doble clic.
 | `video/` | Los videos de las piezas animadas. |
 | `cv/CV-Javi-Molin.pdf` | El currículum que se descarga. |
 
+## Generador de CV (`/generador/`)
+
+Página de uso personal, sin enlace desde el sitio y marcada para que Google no la indexe. No tiene clave: quien conozca la dirección puede abrirla, pero solo muestra información profesional y de contacto que ya es pública en el sitio y el CV. El aviso que se pega no sale del navegador.
+
+- `assets/js/cv-base.js`: la información real de Javi, los temas que puede respaldar y los términos que reconoce. Nunca se agrega algo que no haya hecho.
+- `generador/generador.js`: lee el aviso, busca los términos, reordena el CV y lo ajusta a una página.
+- Si cambia un dato del CV, hay que cambiarlo en tres lugares: `assets/js/cv-base.js`, `perfil` en `assets/js/data.js` y `cv/CV-Javi-Molin.pdf`.
+
 ## Cambios frecuentes
 
 - **Color de las carpetas:** en `style.css`, cambia `--acento`.
