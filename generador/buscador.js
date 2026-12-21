@@ -57,9 +57,23 @@
            A veces responde con una verificación contra robots: entonces se informa y se ofrece abrir la búsqueda. */
         var k = encodeURIComponent(ts.map(function (t) { return '"' + t + '"'; }).join(' OR '));
         var tpr = dias <= 1 ? 'r86400' : dias <= 7 ? 'r604800' : 'r2592000';
-        return [{ tipo: 'html', url: 'https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=' + k + '&location=Chile&f_TPR=' + tpr + '&start=0' }];
+        return [{ formatos: ['texto', 'html'], url: 'https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=' + k + '&location=Chile&f_TPR=' + tpr + '&start=0' }];
       },
-      leer: function (s) {
+      texto: function (md) {
+        return md.split(/^\*\s+/m).map(function (b) {
+          var u = b.match(/https:\/\/[a-z]+\.linkedin\.com\/jobs\/view\/[^\s)]*?(\d{6,})(?:\?[^\s)]*)?\)/);
+          if (!u) return null;
+          var t = b.match(/^\[([^\]!][^\]]*)\]\(https:\/\/[a-z]+\.linkedin\.com\/jobs\/view/) || b.match(/###\s+(.+?)\s+####/);
+          var emp = b.match(/####\s+\[([^\]]+)\]/);
+          var resto = emp ? b.slice(b.indexOf(emp[0]) + emp[0].length) : (b.match(/####\s+([^\]]+)\]/) || [])[1] || '';
+          resto = resto.replace(/\([^)]*\)/g, ' ');
+          var partes = resto.split(/\s{2,}|\n/).map(limpio).filter(Boolean);
+          var cuando = partes.filter(function (x) { return /\bago\b|\bhace\b|\btoday\b|\bhoy\b/i.test(x); })[0];
+          var lugar = emp ? partes.filter(function (x) { return !/hiring|applicant|\bago\b|\bhace\b|benefit|\$/i.test(x); })[0] : limpio(resto.replace(/(be an early applicant|actively hiring|\d+\s+\w+\s+ago).*$/i, ''));
+          return { titulo: limpio(t && t[1]), empresa: emp ? limpio(emp[1]) : '', lugar: lugar || '', fecha: fecha(cuando), url: 'https://www.linkedin.com/jobs/view/' + u[1] + '/' };
+        }).filter(Boolean);
+      },
+      html: function (s) {
         return Array.from(doc(s).querySelectorAll('.base-search-card, .job-search-card')).map(function (c) {
           var a = c.querySelector('a.base-card__full-link') || c.querySelector('a[href*="/jobs/view/"]') || (c.tagName === 'A' ? c : null);
           var id = (c.getAttribute('data-entity-urn') || '').split(':').pop();
@@ -79,9 +93,22 @@
       manual: function (q) { return 'https://cl.computrabajo.com/trabajo-de-' + slug(q); },
       pedidos: function (ts, dias) {
         var f = dias <= 1 ? 1 : dias <= 3 ? 3 : dias <= 7 ? 7 : dias <= 15 ? 15 : 30;
-        return ts.slice(0, 2).map(function (t) { return { tipo: 'html', url: 'https://cl.computrabajo.com/trabajo-de-' + slug(t) + '?pubdate=' + f }; });
+        return ts.slice(0, 2).map(function (t) { return { formatos: ['texto', 'html'], url: 'https://cl.computrabajo.com/trabajo-de-' + slug(t) + '?pubdate=' + f }; });
       },
-      leer: function (s) {
+      texto: function (md) {
+        return md.split(/^##\s+(?=\[)/m).slice(1).map(function (b) {
+          var a = b.match(/^\[([^\]]+)\]\((https:\/\/cl\.computrabajo\.com\/ofertas-de-trabajo\/[^)#\s]+)/);
+          if (!a) return null;
+          var ls = b.split('\n').map(limpio).filter(Boolean);
+          var emp = b.match(/\n(?:[\d,.]+\s+)?\[([^\]]+)\]\(https:\/\/cl\.computrabajo\.com\/(?!ofertas)[^)]+\)/);
+          return {
+            titulo: limpio(a[1]), empresa: emp ? limpio(emp[1]) : '', url: a[2],
+            lugar: ls.filter(function (x) { return /metropolitana|region|regi[oó]n|santiago| - /i.test(x) && !/\$|\[/.test(x); })[0] || '',
+            fecha: fecha(ls.filter(function (x) { return /^(hace|ayer|hoy)/i.test(x); })[0])
+          };
+        }).filter(Boolean);
+      },
+      html: function (s) {
         return Array.from(doc(s).querySelectorAll('article.box_offer')).map(function (c) {
           var a = c.querySelector('h2 a, h1 a'), ps = c.querySelectorAll('p');
           var emp = c.querySelector('[offer-grid-article-company-url]') || (ps[0] && ps[0].querySelector('a'));
@@ -101,9 +128,9 @@
       manual: function (q) { return 'https://www.laborum.cl/empleos-busqueda-' + slug(q) + '.html'; },
       pedidos: function (ts) {
         /* Laborum arma la página en el navegador: se lee como texto ya cargado. */
-        return ts.slice(0, 2).map(function (t) { return { tipo: 'texto', url: 'https://www.laborum.cl/empleos-busqueda-' + slug(t) + '.html?recientes=true' }; });
+        return ts.slice(0, 2).map(function (t) { return { formatos: ['texto'], url: 'https://www.laborum.cl/empleos-busqueda-' + slug(t) + '.html?recientes=true' }; });
       },
-      leer: function (md) {
+      texto: function (md) {
         var out = [], re = /\[([^\[\]]*?##[^\[\]]*?)\]\((https:\/\/www\.laborum\.cl\/empleos\/[^)\s]+\.html)\)/g, m;
         while ((m = re.exec(md))) {
           var partes = m[1].split(/\s*#{2,3}\s*/).map(limpio).filter(Boolean);
@@ -127,9 +154,18 @@
       id: 'chiletrabajos', nombre: 'Chiletrabajos',
       manual: function (q) { return 'https://www.chiletrabajos.cl/encuentra-un-empleo?2=' + encodeURIComponent(q) + '&13=&8=&14='; },
       pedidos: function (ts) {
-        return ts.slice(0, 2).map(function (t) { return { tipo: 'html', url: 'https://www.chiletrabajos.cl/encuentra-un-empleo?2=' + encodeURIComponent(t) + '&13=&8=&14=' }; });
+        return ts.slice(0, 2).map(function (t) { return { formatos: ['html', 'texto'], url: 'https://www.chiletrabajos.cl/encuentra-un-empleo?2=' + encodeURIComponent(t) + '&13=&8=&14=' }; });
       },
-      leer: function (s) {
+      /* En texto, Chiletrabajos pierde los títulos: se arman desde la dirección del aviso. */
+      texto: function (md) {
+        var out = [], re = /([^\n]*?)…?\s*\[Ver m[aá]s\]\((https:\/\/www\.chiletrabajos\.cl\/trabajo\/([a-z0-9-]+?)-(\d+))\)/g, m;
+        while ((m = re.exec(md))) {
+          var t = m[3].replace(/-/g, ' ');
+          out.push({ titulo: t.charAt(0).toUpperCase() + t.slice(1), empresa: '', lugar: '', fecha: null, url: m[2], resumen: limpio(m[1]).slice(0, 400) });
+        }
+        return out;
+      },
+      html: function (s) {
         return Array.from(doc(s).querySelectorAll('.job-item')).map(function (c) {
           var a = c.querySelector('h2 a'), metas = c.querySelectorAll('h3.meta');
           var em = metas[0] ? limpio(metas[0].textContent).split(',') : [];
@@ -147,10 +183,10 @@
       pedidos: function (ts) {
         /* API pública con permiso para otros sitios: no necesita lector intermedio. */
         return ['diseño gráfico', 'diseñador'].map(function (t) {
-          return { tipo: 'json', url: 'https://www.getonbrd.com/api/v0/search/jobs?query=' + encodeURIComponent(t) + '&per_page=40&expand=%5B%22company%22%5D' };
+          return { formatos: ['json'], url: 'https://www.getonbrd.com/api/v0/search/jobs?query=' + encodeURIComponent(t) + '&per_page=40&expand=%5B%22company%22%5D' };
         });
       },
-      leer: function (j) {
+      json: function (j) {
         return (j.data || []).map(function (x) {
           var a = x.attributes || {}, c = a.company && a.company.data && a.company.data.attributes;
           var paises = a.countries || [];
@@ -212,10 +248,26 @@
   }
 
   /* ---------- Red ---------- */
-  function pedir(p) {
-    if (p.tipo === 'json') return red.traer(p.url, null, 'json');
-    if (p.tipo === 'texto') return red.texto(p.url).then(function (r) { return r.texto; });
-    return red.html(p.url);
+  /* Cada pedido prueba sus formatos en orden: si uno falla o no trae avisos, pasa al siguiente.
+     "texto": el lector público entrega la página ya cargada como texto (funciona en todos los navegadores probados).
+     "html": la página completa (más datos, pero a veces el navegador no la recibe). "json": API de la plataforma. */
+  function traerFormato(formato, url) {
+    if (formato === 'json') return red.traer(url, null, 'json');
+    if (formato === 'texto') return red.texto(url).then(function (r) { return r.texto; });
+    return red.traer('https://r.jina.ai/' + url, { headers: { 'X-Return-Format': 'html' } });
+  }
+  function pedir(f, p) {
+    var i = 0, ultimoError = null;
+    function intentar() {
+      if (i >= p.formatos.length) return Promise.reject(ultimoError || new Error('sin avisos'));
+      var formato = p.formatos[i++];
+      return traerFormato(formato, p.url).then(function (r) {
+        var avisos = f[formato](r).filter(function (a) { return a.titulo && a.url; });
+        if (!avisos.length && i < p.formatos.length) return intentar();
+        return avisos;
+      }, function (e) { ultimoError = e; return intentar(); });
+    }
+    return intentar();
   }
   /* Pocos pedidos a la vez: el lector gratuito limita la cantidad por minuto. */
   function enFila(tareas, max) {
@@ -269,9 +321,8 @@
       ESTADO_FUENTES[f.id] = { nombre: f.nombre, pendientes: ps.length, n: 0, errores: 0, manual: f.manual(terminos[0]) };
       ps.forEach(function (p) {
         tareas.push(function () {
-          return pedir(p).then(function (r) {
+          return pedir(f, p).then(function (avisos) {
             if (mio !== turno) return;
-            var avisos = f.leer(r).filter(function (a) { return a.titulo && a.url; });
             avisos.forEach(function (a) { a.fuente = f.nombre; a.fuentes = [f.nombre]; });
             RES = RES.concat(avisos); ESTADO_FUENTES[f.id].n += avisos.length;
           }, function (e) { if (mio === turno) { ESTADO_FUENTES[f.id].errores++; ESTADO_FUENTES[f.id].detalle = String(e && (e.name === 'AbortError' ? 'tardó demasiado' : e.message) || 'error'); } }).then(function () {
@@ -293,11 +344,12 @@
   }
   /* Une el mismo aviso publicado en dos plataformas y ordena por puntaje. */
   var GENERICA = /^(|confidencial|importante empresa|empresa|reconocida empresa|empresa confidencial|empresa lider|importante compania)$/;
-  /* "Pudahuel, Región Metropolitana" y "Santiago" son compatibles; "Colina" y "Cerrillos", no. */
+  /* Misma comuna ("Pudahuel" y "Pudahuel, Región Metropolitana") o ninguna de las dos la dice. */
   function mismoLugar(x, y) {
     var c = function (s) { return norm(s).split(/[,\-]/).map(function (p) { return p.trim(); }).filter(function (p) { return p && !/region|metropolitana|santiago|chile|r\.?m/.test(p); }); };
     var a = c(x), b = c(y);
-    return !a.length || !b.length || a.some(function (p) { return b.indexOf(p) > -1; });
+    /* Si solo uno dice la comuna, no se puede saber: mejor mostrar los dos. */
+    return (!a.length && !b.length) || a.some(function (p) { return b.indexOf(p) > -1; });
   }
   function ordenar(terminos, dias) {
     var vistos = {}, out = [];
@@ -305,7 +357,8 @@
     RES.forEach(function (a) {
       a.fuentes = a.fuentes || [a.fuente];
       var t = norm(a.titulo).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(), emp = norm(a.empresa);
-      var k = t + '|' + (GENERICA.test(emp) ? '?' : emp);
+      /* Con empresa conocida, mismo cargo y empresa = mismo aviso. Con empresa oculta decide la regla de abajo. */
+      var k = t + '|' + (GENERICA.test(emp) ? a.fuente + '|' + a.url : emp);
       if (vistos[k] && vistos[k] !== a) { unir(vistos[k], a); return; }
       /* Mismo cargo con empresa oculta en una plataforma y visible en otra, publicados con pocos días de diferencia. */
       var par = out.filter(function (o) {
