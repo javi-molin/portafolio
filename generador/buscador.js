@@ -274,7 +274,7 @@
             var avisos = f.leer(r).filter(function (a) { return a.titulo && a.url; });
             avisos.forEach(function (a) { a.fuente = f.nombre; a.fuentes = [f.nombre]; });
             RES = RES.concat(avisos); ESTADO_FUENTES[f.id].n += avisos.length;
-          }, function () { if (mio === turno) ESTADO_FUENTES[f.id].errores++; }).then(function () {
+          }, function (e) { if (mio === turno) { ESTADO_FUENTES[f.id].errores++; ESTADO_FUENTES[f.id].detalle = String(e && (e.name === 'AbortError' ? 'tardó demasiado' : e.message) || 'error'); } }).then(function () {
             if (mio !== turno) return;
             ESTADO_FUENTES[f.id].pendientes--; ordenar(terminos, dias); pintar();
           });
@@ -333,7 +333,7 @@
     var fuentes = Object.keys(ESTADO_FUENTES).map(function (id) {
       /* Sin avisos puede ser una búsqueda vacía o una página que no se dejó leer: en ambos casos, enlace para abrirla. */
       var f = ESTADO_FUENTES[id], listo = f.pendientes <= 0, mal = listo && !f.n;
-      var txt = !listo ? 'buscando…' : f.errores && !f.n ? 'no respondió' : !f.n ? 'sin avisos o no se pudo leer' : f.n + ' avisos';
+      var txt = !listo ? 'buscando…' : f.errores && !f.n ? 'no respondió' + (f.detalle ? ' (' + esc(f.detalle) + ')' : '') : !f.n ? 'sin avisos o no se pudo leer' : f.n + ' avisos';
       return '<li class="fuente fuente--' + (!listo ? 'pend' : mal ? 'error' : 'ok') + '"><b>' + esc(f.nombre) + '</b> ' + txt +
         (mal ? ' · <a href="' + esc(f.manual) + '" target="_blank" rel="noopener noreferrer">abrir búsqueda</a>' : '') + '</li>';
     }).join('');
