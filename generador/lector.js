@@ -70,7 +70,9 @@
   }
   /* HTML de una página ajena. Primero r.jina.ai (carga la página como un navegador), después allorigins. */
   function html(url) {
-    return traer('https://r.jina.ai/' + url, { headers: { 'X-Return-Format': 'html' } })
+    var jina = function () { return traer('https://r.jina.ai/' + url, { headers: { 'X-Return-Format': 'html' } }); };
+    return jina()
+      .catch(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }).then(jina); })
       .catch(function () { return traer('https://api.allorigins.win/raw?url=' + encodeURIComponent(url)); });
   }
   /* Texto legible de una página ajena, ya cargada y sin código. */
@@ -114,6 +116,8 @@
   /* Corta lo que viene después del aviso: relacionados, pie de página, formularios. */
   var FIN = /^(#+\s*)?(gracias por ayudarnos|empleos? (relacionados|similares)|ofertas? (similares|relacionadas)|avisos? similares|trabajos similares|similar jobs|more jobs|otras ofertas|te podr[ií]a interesar|tambi[eé]n te puede interesar|people also viewed|ver m[aá]s empleos|estad[ií]sticas del anuncio|postularme|actualizar sueldo en mi cv|ingresa tu sueldo bruto|av[ií]same con ofertas|denunciar (este )?(aviso|empleo)|report this job|comparte por redes)/im;
   function recortar(t) {
+    /* Recuadros con el nombre de quien publica: no son parte del aviso. */
+    t = t.replace(/(direct message the job poster from|env[ií]a un mensaje (directo )?a quien public[oó])[^\n]*\n+([^\n]{2,60}\n+){0,2}/gi, '');
     var m = t.match(FIN);
     return m && m.index > 400 ? t.slice(0, m.index).trim() : t;
   }
@@ -194,14 +198,18 @@
       if (!id) return null;
       return html('https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/' + id).then(function (s) {
         var d = doc(s), q = function (sel) { var n = d.querySelector(sel); return n ? ordenar(n.textContent) : ''; };
-        var cuerpo = d.querySelector('.show-more-less-html__markup, .description__text, .jobs-description__content');
+        /* Primero el texto del aviso; los otros contenedores traen además el recuadro de la reclutadora. */
+        var cuerpo = ['.show-more-less-html__markup', '.description__text', '.jobs-description__content']
+          .map(function (sel) { return d.querySelector(sel); }).filter(Boolean)[0];
+        d.querySelectorAll('.message-the-recruiter, .base-main-card, .face-pile, .num-applicants__caption').forEach(function (n) { n.remove(); });
+        var contrata = (d.title || '').match(/^(.+?) (?:hiring|est[aá] contratando|busca) /);
         if (!cuerpo) throw new Error('sin descripción');
         var criterios = Array.from(d.querySelectorAll('.description__job-criteria-item')).map(function (n) {
           return ordenar(n.textContent).replace(/\n+/, ': ');
         }).join('\n');
         return {
           titulo: q('.top-card-layout__title, .topcard__title'),
-          empresa: q('.topcard__org-name-link, .topcard__flavor-row .topcard__flavor:not(.topcard__flavor--bullet)'),
+          empresa: q('.topcard__org-name-link') || q('.topcard__flavor-row .topcard__flavor:not(.topcard__flavor--bullet)') || (contrata ? contrata[1] : ''),
           lugar: q('.topcard__flavor--bullet'),
           texto: aTexto(cuerpo) + (criterios ? '\n\n' + criterios : ''),
           cerrado: /no longer accepting|ya no se aceptan/i.test(d.body.textContent)
@@ -258,6 +266,10 @@
         return { titulo: tt.titulo, empresa: tt.empresa, texto: limpio, cerrado: CERRADO.test(limpio) };
       });
     }).then(function (r) {
+      var h = (r.titulo || '').match(/^(.+?) (?:hiring|est[aá] contratando) (.+?)(?: in | en |$)/);
+      if (h) { r.empresa = r.empresa || h[1]; r.titulo = h[2]; }
+      var dm = !r.empresa && (r.texto || '').match(/job poster from ([^\n]+)/i);
+      if (dm) r.empresa = dm[1].trim();
       if (r.titulo && / (at|en|in) /.test(r.titulo) && !r.empresa) { var tt = partirTitulo(r.titulo); r.titulo = tt.titulo; r.empresa = tt.empresa; }
       return r;
     });
