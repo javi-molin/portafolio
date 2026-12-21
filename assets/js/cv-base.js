@@ -75,6 +75,36 @@ window.CV_BASE = {
   ],
   idiomas: 'Español nativo · Inglés avanzado',
 
+  /* Perfil de búsqueda de empleo (molin.cl/generador). Lo que más pesa es el nombre del cargo;
+     después, los temas del CV que aparecen en el aviso; idiomas y habilidades blandas casi no cuentan.
+     Los patrones se comparan sin tildes ni mayúsculas y sin "(a)" ni "/a". */
+  busqueda: {
+    terminos: ['Diseñador gráfico', 'Director de arte', 'Diseñador publicitario', 'Graphic designer'],
+    lugar: 'Santiago',
+    /* Familias de cargo: [patrón, puntos, nombre]. Gana la primera que calce. */
+    cargos: [
+      ['dise\\w* (industrial|de interiores?|interiorista|textil|de vestuario|de moda|mecanic|estructural|electric|instruccional|de software|de calzado|de joyas|de mobiliario|de planos|cad\\b|paisaj|de iluminacion|de procesos|de servicios? financ)|arquitect|ingenier|programador|desarrollador|developer|vendedor|cajer|conductor|bodeguer|operari|tecnico en|enfermer|contador|abogad|profesor|docente', 0, 'Otro tipo de cargo'],
+      ['dise\\w* grafic|diseno grafico|graphic design|grafic[oa] publicitari|dise\\w* publicitari|director\\w* (de )?arte|art director|direccion de arte|dise\\w* (de )?marketing|dise\\w* (de )?(la )?marca|brand design|dise\\w* visual|visual design|dise\\w* (de )?retail|dise\\w* creativ|creativ\\w* grafic', 60, 'Diseño gráfico o dirección de arte'],
+      ['dise\\w* (de )?(e-?commerce|digital|contenidos?|redes|rrss|social media|web)|content design|digital design|web design', 50, 'Diseño digital o de contenido'],
+      ['dise\\w* (audiovisual|multimedia)|motion|ilustrador|dise\\w* editorial|packaging|dise\\w* de empaques', 40, 'Diseño audiovisual, ilustración o editorial'],
+      ['\\bux\\b|\\bui\\b|ux/ui|ui/ux|product design|dise\\w* de producto|dise\\w* de experiencia|dise\\w* de interfaz', 20, 'UX/UI o producto digital'],
+      ['dise[nñ]ad\\w*|designer|diseno', 35, 'Diseño, sin especificar'],
+      ['community manager|creador\\w* de contenido|content creator|marketing', 10, 'Marketing o redes, sin diseño']
+    ],
+    /* Ajustes por palabras del cargo: [patrón, puntos, motivo]. */
+    ajustes: [
+      ['practica|practicante|pasantia|trainee|intern\\b|alumn', -45, 'Práctica'],
+      ['\\b(staff|principal)\\b', -12, 'Cargo muy senior'],
+      ['\\b(jefe|jefa|gerente|head of|lead|lider|coordinador\\w*)\\b', -10, 'Jefatura'],
+      ['\\b(senior|sr\\.?)\\b|ssr', -3, 'Senior'],
+      ['community manager|\\bcm\\b', -8, 'Incluye community manager'],
+      ['\\b(part[- ]?time|media jornada|freelance|por proyecto|honorarios)\\b', -5, 'Jornada parcial o por proyecto']
+    ],
+    /* Peso de cada tema del CV si aparece en el aviso. Lo que no está aquí vale 1; idiomas valen 0. */
+    pesoTemas: { campanas: 3, retail: 3, pdv: 3, eventos: 3, branding: 3, arte: 3, adaptacion: 3, impresos: 2, originales: 2, granformato: 2, ecommerce: 2, redes: 2, manual: 2, motion: 2, video: 2, ps: 2, ai: 2, id: 2, adobe: 2, ingles: 0 },
+    santiago: 'metropolitana|santiago|\\brm\\b|providencia|las condes|vitacura|nunoa|lo barnechea|maipu|la florida|pudahuel|quilicura|huechuraba|colina|lampa|san bernardo|puente alto|recoleta|independencia|estacion central|cerrillos|renca|conchali|macul|penalolen|la reina|san miguel|la cisterna|el bosque|quinta normal|lo prado|cerro navia|san joaquin|pedro aguirre cerda|lo espejo|la granja|la pintana|san ramon|padre hurtado|penaflor|talagante|buin|paine|melipilla|calera de tango|pirque|san jose de maipo|tiltil|isla de maipo|curacavi|remot|teletrabajo|home office|hibrid'
+  },
+
   /* Temas que Javi puede respaldar. v: "cómo lo escribe el aviso" => cómo queda en el CV.
      area: cómo se nombra en el resumen. tipo: programa | area. De dónde sale el respaldo: r. */
   temas: {

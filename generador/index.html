@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>Generador de CV — Javi Molin</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="generador.css?v=20261221">
+<link rel="stylesheet" href="generador.css?v=20261221c">
 </head>
 <body>
 <header class="barra">
@@ -14,6 +14,32 @@
   <h1>Generador de CV</h1>
   <span>Uso personal</span>
 </header>
+
+<section class="ventana buscador" id="buscador" aria-labelledby="tituloBuscador">
+  <div class="ventana__barra"><h2 id="tituloBuscador">buscar-empleos</h2><span id="cuando"></span></div>
+  <form class="buscador__form" id="formBuscar">
+    <div class="campo campo--ancho">
+      <label for="terminos">Cargos que buscas <span class="suave">· separados por coma; el primero y el segundo se buscan en todas las plataformas</span></label>
+      <input id="terminos" type="text" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="campo">
+      <label for="dias">Publicados</label>
+      <select id="dias"><option value="1">Últimas 24 horas</option><option value="3">Últimos 3 días</option><option value="7" selected>Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30">Últimos 30 días</option></select>
+    </div>
+    <div class="buscador__botones">
+      <button type="submit" class="boton boton--acento" id="buscar">Buscar empleos</button>
+      <button type="submit" class="boton" id="actualizar" title="Volver a buscar sin usar resultados guardados">Actualizar</button>
+    </div>
+    <div class="buscador__opciones">
+      <label class="marca"><input type="checkbox" id="otrasRegiones"> Incluir avisos fuera de Santiago</label>
+      <button type="button" class="suave enlace-texto" id="restaurar">Volver a los cargos de mi CV</button>
+    </div>
+  </form>
+  <ul class="fuentes" id="fuentes" aria-live="polite"></ul>
+  <p class="manuales suave" id="manuales"></p>
+  <div class="filtros" id="filtros" role="group" aria-label="Mostrar"></div>
+  <ul class="empleos" id="empleos"></ul>
+</section>
 
 <main class="mesa">
   <div class="panel">
@@ -50,8 +76,9 @@
   </section>
 </main>
 <p class="aviso-flotante" id="flotante" role="status" hidden></p>
-<script src="../assets/js/cv-base.js?v=20261221"></script>
-<script src="lector.js?v=20261221"></script>
-<script src="generador.js?v=20261221"></script>
+<script src="../assets/js/cv-base.js?v=20261221c"></script>
+<script src="lector.js?v=20261221c"></script>
+<script src="generador.js?v=20261221c"></script>
+<script src="buscador.js?v=20261221c"></script>
 </body>
 </html>
