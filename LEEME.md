@@ -34,6 +34,7 @@ Página de uso personal, sin enlace desde el sitio y marcada para que Google no 
 - `generador/generador.js`: lee el aviso, busca los términos, reordena el CV y lo ajusta a una página.
 - `generador/lector.js`: lee un aviso desde su enlace. Prueba, en orden: la API pública de la plataforma (Greenhouse, Lever, Ashby, SmartRecruiters), la versión pública de LinkedIn, los datos estructurados del aviso (schema.org JobPosting), el bloque que sigue a "Descripción de la oferta" y, al final, el texto de la página. Para leer otros sitios usa r.jina.ai y api.allorigins.win, que solo reciben el enlace del aviso. Indeed bloquea la lectura: ahí se pega el texto.
 - Plataformas probadas el 21-12-2026: LinkedIn, Laborum, Computrabajo, Chiletrabajos, Get on Board, Greenhouse, Ashby y SmartRecruiters. Si una plataforma cambia su página y deja de leerse, el generador lo dice y pide pegar el texto.
+- Al cambiar un archivo del generador, sube el número `?v=` en `generador/index.html` para que el navegador no use la versión guardada.
 - Si cambia un dato del CV, hay que cambiarlo en tres lugares: `assets/js/cv-base.js`, `perfil` en `assets/js/data.js` y `cv/CV-Javi-Molin.pdf`.
 
 ## Cambios frecuentes
