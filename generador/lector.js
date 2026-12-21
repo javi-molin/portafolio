@@ -306,5 +306,5 @@
     });
   }
 
-  window.LECTOR = { leer: leer, limpiarEnlace: limpiarEnlace, plataformaDe: function (u) { var x = limpiarEnlace(u); return x ? plataformaDe(x.hostname.toLowerCase()) : null; } };
+  window.LECTOR = { red: { traer: traer, html: html, texto: texto }, aTexto: aTexto, leer: leer, limpiarEnlace: limpiarEnlace, plataformaDe: function (u) { var x = limpiarEnlace(u); return x ? plataformaDe(x.hostname.toLowerCase()) : null; } };
 })();

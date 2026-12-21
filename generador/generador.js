@@ -237,7 +237,9 @@
       fuera = {}; correr();
       mostrar('ok', '<span>Leído desde ' + esc(r.plataforma) + ': <b>' + esc(r.titulo || 'aviso sin título') + '</b>' + (r.empresa ? ' · ' + esc(r.empresa) : '') + '.</span>' +
         (r.cerrado ? '<span class="aviso-cerrado">Ojo: el aviso parece cerrado o vencido.</span>' : '') +
-        '<span>Revisa que el texto esté completo; puedes corregirlo abajo. <a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">Ver aviso original</a></span>');
+        '<span>Revisa que el texto esté completo; puedes corregirlo abajo.</span>' +
+        '<span class="estado__acciones"><a class="boton" href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">Abrir y postular</a>' +
+        (window.BUSCADOR ? '<button type="button" class="boton" data-postule="' + esc(r.url) + '">Postulé</button>' : '') + '</span>');
       $('resultado').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     }, function (e) {
       if (mio !== turno) return;
@@ -245,6 +247,17 @@
       aviso.focus();
     }).then(function () { $('leer').disabled = false; });
   }
+  estado.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-postule]');
+    if (b && window.BUSCADOR) { BUSCADOR.marcar(b.dataset.postule, 'postulada'); b.textContent = 'Marcado como postulado'; b.disabled = true; }
+  });
+  /* El buscador de empleo usa esto para cargar un aviso en el generador. */
+  window.GENERADOR = {
+    leerAviso: function (url) {
+      $('enlace').value = url; aviso.value = ''; leerEnlace();
+      $('enlace').closest('.ventana').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    }
+  };
   $('formEnlace').addEventListener('submit', function (e) { e.preventDefault(); leerEnlace(); });
   $('enlace').addEventListener('paste', function () { setTimeout(function () { if (LECTOR.limpiarEnlace($('enlace').value)) leerEnlace(); }, 0); });
   $('limpiar').addEventListener('click', function () { aviso.value = ''; $('enlace').value = ''; META = null; turno++; estado.hidden = true; fuera = {}; correr(); aviso.focus(); });
