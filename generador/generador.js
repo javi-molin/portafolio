@@ -5,7 +5,7 @@
   var B = window.CV_BASE, T = B.temas;
   var $ = function (id) { return document.getElementById(id); };
   var aviso = $('aviso'), hoja = $('hoja'), marco = $('marco');
-  var A = null, fuera = {}, reloj = null, sacados = 0;
+  var A = null, fuera = {}, reloj = null, sacados = 0, META = null;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   /* Sin tildes ni mayúsculas, con el mismo largo que el original para poder marcar posiciones. */
@@ -74,7 +74,7 @@
     var cu = {}, orig = {};
     limpio.join('').replace(/[a-z]{5,}/g, function (w, i) { if (VACIAS.indexOf(' ' + w + ' ') < 0 && !/mente$/.test(w)) { cu[w] = (cu[w] || 0) + 1; orig[w] = orig[w] || txt.normalize('NFC').substr(i, w.length).toLowerCase(); } return w; });
     var otras = Object.keys(cu).filter(function (w) { return cu[w] > 1; }).sort(function (a, b) { return cu[b] - cu[a]; }).slice(0, 8).map(function (w) { return orig[w]; });
-    return { cargo: detectarCargo(txt), si: lista(si), no: lista(no, true), blandas: Object.keys(bl), otras: otras, revisar: revisar(txt, n), ingles: (n.match(/\b(the|and|with|you|for|our)\b/g) || []).length > (n.match(/\b(de|la|el|con|para|en)\b/g) || []).length };
+    return { cargo: META && META.titulo || detectarCargo(txt), empresa: META && META.empresa || '', si: lista(si), no: lista(no, true), blandas: Object.keys(bl), otras: otras, revisar: revisar(txt, n), ingles: (n.match(/\b(the|and|with|you|for|our)\b/g) || []).length > (n.match(/\b(de|la|el|con|para|en)\b/g) || []).length };
   }
 
   /* Requisitos que suelen ser preguntas excluyentes en el formulario. */
@@ -211,8 +211,43 @@
     ajustar();
     if (A) pintar();
   }
-  aviso.addEventListener('input', function () { clearTimeout(reloj); fuera = {}; reloj = setTimeout(correr, 350); });
-  $('limpiar').addEventListener('click', function () { aviso.value = ''; fuera = {}; correr(); aviso.focus(); });
+  aviso.addEventListener('input', function () {
+    /* Si lo pegado es solo un enlace, se lee como enlace. */
+    if (window.LECTOR && /^\s*\S+\s*$/.test(aviso.value) && LECTOR.limpiarEnlace(aviso.value) && /[./]/.test(aviso.value)) {
+      $('enlace').value = aviso.value.trim(); aviso.value = ''; leerEnlace(); return;
+    }
+    /* Si el texto ya no parte con el título leído, es otro aviso: se olvida lo leído. */
+    if (META && META.titulo && aviso.value.indexOf(META.titulo) !== 0) META = null;
+    clearTimeout(reloj); fuera = {}; reloj = setTimeout(correr, 350);
+  });
+
+  /* ---------- Enlace del aviso ---------- */
+  var estado = $('estado'), turno = 0;
+  function mostrar(tipo, html) { estado.className = 'estado estado--' + tipo; estado.innerHTML = html; estado.hidden = false; }
+  function leerEnlace() {
+    var v = $('enlace').value.trim(); if (!v) { $('enlace').focus(); return; }
+    var p = LECTOR.plataformaDe(v), mio = ++turno;
+    mostrar('leyendo', '<span>Leyendo el aviso' + (p ? ' en ' + esc(p.nombre) : '') + '… puede tardar unos segundos.</span>');
+    $('leer').disabled = true;
+    LECTOR.leer(v).then(function (r) {
+      if (mio !== turno) return;
+      META = { titulo: r.titulo, empresa: r.empresa, texto: '' };
+      aviso.value = [r.titulo, [r.empresa, r.lugar].filter(Boolean).join(' · '), '', r.texto].filter(function (x, i) { return x || i === 2; }).join('\n').trim();
+      META.texto = aviso.value;
+      fuera = {}; correr();
+      mostrar('ok', '<span>Leído desde ' + esc(r.plataforma) + ': <b>' + esc(r.titulo || 'aviso sin título') + '</b>' + (r.empresa ? ' · ' + esc(r.empresa) : '') + '.</span>' +
+        (r.cerrado ? '<span class="aviso-cerrado">Ojo: el aviso parece cerrado o vencido.</span>' : '') +
+        '<span>Revisa que el texto esté completo; puedes corregirlo abajo. <a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">Ver aviso original</a></span>');
+      $('resultado').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    }, function (e) {
+      if (mio !== turno) return;
+      mostrar('error', '<span><b>' + esc(e.message) + '</b></span><span>' + esc(e.ayuda || '') + '</span>');
+      aviso.focus();
+    }).then(function () { $('leer').disabled = false; });
+  }
+  $('formEnlace').addEventListener('submit', function (e) { e.preventDefault(); leerEnlace(); });
+  $('enlace').addEventListener('paste', function () { setTimeout(function () { if (LECTOR.limpiarEnlace($('enlace').value)) leerEnlace(); }, 0); });
+  $('limpiar').addEventListener('click', function () { aviso.value = ''; $('enlace').value = ''; META = null; turno++; estado.hidden = true; fuera = {}; correr(); aviso.focus(); });
   $('analisis').addEventListener('click', function (e) {
     var b = e.target.closest('[data-id]'); if (!b) return;
     var id = b.dataset.id; fuera[id] = !fuera[id]; ajustar(); pintar();
@@ -240,7 +275,7 @@
     copiar('Ajusta mi CV a este aviso. Usa solo mi información real: puedes reordenar y cambiar palabras por las del aviso cuando signifiquen lo mismo, pero no agregues experiencia, programas, cifras ni cargos que no estén abajo. Mis más de 4 años son de diseño en general, no de retail. Si falta algo que el aviso pide, dímelo aparte. Debe caber en una página y estar en el idioma del aviso.\n\nAVISO\n' + (aviso.value.trim() || '(pega aquí el aviso)') + '\n\nCV ACTUAL\n' + textoCV() + '\n\nTODA MI EXPERIENCIA\n' + base, 'Pedido copiado. Pégalo en un chat con Claude.');
   });
   $('pdf').addEventListener('click', function () {
-    var t = document.title, c = A && A.cargo ? ' - ' + A.cargo.replace(/[^\wáéíóúñÁÉÍÓÚÑ ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 50) : '';
+    var t = document.title, c = A && A.empresa ? ' - ' + A.empresa.replace(/[^\wáéíóúñÁÉÍÓÚÑ ]+/g, ' ').trim().slice(0, 40) : A && A.cargo ? ' - ' + A.cargo.replace(/[^\wáéíóúñÁÉÍÓÚÑ ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 50) : '';
     document.title = 'CV Javiera Molin' + c; window.print(); setTimeout(function () { document.title = t; }, 800);
   });
 
