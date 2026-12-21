@@ -32,6 +32,8 @@
   var CIUDADES = /punta arenas|antofagasta|concepcion|valparaiso|vina del mar|temuco|la serena|rancagua|talca|iquique|puerto montt|osorno|valdivia|arica|calama|copiapo|chillan|coquimbo|los angeles|curico|quilpue|villa alemana|san antonio|coyhaique|ovalle|linares/;
   function lugarEn(t) {
     var n = norm(t), m = n.match(CIUDADES) || n.match(new RegExp(P.santiago));
+    if (m && /^remot|^teletrabajo|^home office/.test(m[0])) return 'Remoto';
+    if (m && /^hibrid/.test(m[0])) return 'Híbrido';
     return m ? m[0].replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : '';
   }
 
