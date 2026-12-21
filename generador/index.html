@@ -18,8 +18,17 @@
 <main class="mesa">
   <div class="panel">
     <section class="ventana">
+      <div class="ventana__barra"><label for="enlace">enlace-del-aviso</label></div>
+      <form class="enlace" id="formEnlace">
+        <input id="enlace" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://… (LinkedIn, Laborum, Computrabajo…)">
+        <button type="submit" class="boton boton--acento" id="leer">Leer aviso</button>
+      </form>
+      <div class="estado" id="estado" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section class="ventana">
       <div class="ventana__barra"><label for="aviso">aviso.txt</label><button type="button" id="limpiar" class="suave">Borrar</button></div>
-      <textarea id="aviso" spellcheck="false" placeholder="Pega aquí el aviso completo: cargo, funciones y requisitos."></textarea>
+      <textarea id="aviso" spellcheck="false" placeholder="O pega aquí el texto del aviso: cargo, funciones y requisitos."></textarea>
     </section>
 
     <section class="ventana" id="resultado" aria-live="polite" hidden>
@@ -42,6 +51,7 @@
 </main>
 <p class="aviso-flotante" id="flotante" role="status" hidden></p>
 <script src="../assets/js/cv-base.js"></script>
+<script src="lector.js"></script>
 <script src="generador.js"></script>
 </body>
 </html>
