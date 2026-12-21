@@ -23,6 +23,17 @@
   function limpio(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
   function slug(s) { return norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   var doc = function (s) { return new DOMParser().parseFromString(s, 'text/html'); };
+  /* Título armado desde una dirección web ("disenador-a-grafico") a texto legible ("diseñador/a gráfico"). */
+  function tildes(t) {
+    return t.replace(/\b(disenador|disenadora|dise[a]?nador)\s+a\b/g, 'diseñador/a').replace(/\b(grafico|grafica)\s+a\b/g, 'gráfico/a')
+      .replace(/\bdise[a]?nador/g, 'diseñador').replace(/\bdisenadora/g, 'diseñadora').replace(/\bdiseno\b/g, 'diseño').replace(/\bgrafic([oa]s?)\b/g, 'gráfic$1')
+      .replace(/\bproduccion\b/g, 'producción').replace(/\bcomunicacion(es)?\b/g, 'comunicación$1').replace(/\bpublicitari/g, 'publicitari').replace(/\s+a\s*$/, '');
+  }
+  var CIUDADES = /punta arenas|antofagasta|concepcion|valparaiso|vina del mar|temuco|la serena|rancagua|talca|iquique|puerto montt|osorno|valdivia|arica|calama|copiapo|chillan|coquimbo|los angeles|curico|quilpue|villa alemana|san antonio|coyhaique|ovalle|linares/;
+  function lugarEn(t) {
+    var n = norm(t), m = n.match(CIUDADES) || n.match(new RegExp(P.santiago));
+    return m ? m[0].replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : '';
+  }
 
   /* "Hace 3 días", "Publicado hace 7 horas", "Ayer", "14 de Diciembre de 2026", "2026-12-21". Devuelve ms o null. */
   var MESES = { enero: 0, febrero: 1, marzo: 2, abril: 3, mayo: 4, junio: 5, julio: 6, agosto: 7, septiembre: 8, setiembre: 8, octubre: 9, noviembre: 10, diciembre: 11 };
@@ -70,7 +81,13 @@
           var partes = resto.split(/\s{2,}|\n/).map(limpio).filter(Boolean);
           var cuando = partes.filter(function (x) { return /\bago\b|\bhace\b|\btoday\b|\bhoy\b/i.test(x); })[0];
           var lugar = emp ? partes.filter(function (x) { return !/hiring|applicant|\bago\b|\bhace\b|benefit|\$/i.test(x); })[0] : limpio(resto.replace(/(be an early applicant|actively hiring|\d+\s+\w+\s+ago).*$/i, ''));
-          return { titulo: limpio(t && t[1]), empresa: emp ? limpio(emp[1]) : '', lugar: lugar || '', fecha: fecha(cuando), url: 'https://www.linkedin.com/jobs/view/' + u[1] + '/' };
+          /* A veces empresa y lugar vienen pegados ("FOSKO Lampa, Santiago..."): se corta donde empieza el lugar. */
+          var empresa = emp ? limpio(emp[1]) : '';
+          if (!emp && lugar) {
+            var nl = norm(lugar), ml = nl.search(new RegExp('\\b(' + P.santiago + '|' + CIUDADES.source + '|chile)\\b'));
+            if (ml > 0) { empresa = limpio(lugar.slice(0, ml)); lugar = limpio(lugar.slice(ml)); }
+          }
+          return { titulo: limpio(t && t[1]), empresa: empresa, lugar: lugar || '', fecha: fecha(cuando), url: 'https://www.linkedin.com/jobs/view/' + u[1] + '/' };
         }).filter(Boolean);
       },
       html: function (s) {
@@ -160,9 +177,12 @@
       texto: function (md) {
         var out = [], re = /([^\n]*?)…?\s*\[Ver m[aá]s\]\((https:\/\/www\.chiletrabajos\.cl\/trabajo\/([a-z0-9-]+?)-(\d+))\)/g, m;
         while ((m = re.exec(md))) {
-          var t = m[3].replace(/-/g, ' ');
-          out.push({ titulo: t.charAt(0).toUpperCase() + t.slice(1), empresa: '', lugar: '', fecha: null, url: m[2], resumen: limpio(m[1]).slice(0, 400) });
+          var t = tildes(m[3].replace(/-/g, ' '));
+          out.push({ titulo: t.charAt(0).toUpperCase() + t.slice(1), empresa: '', lugar: lugarEn(m[3].replace(/-/g, ' ')), fecha: null, url: m[2], resumen: limpio(m[1]).slice(0, 400), id: +m[4] });
         }
+        /* Sin fecha en el texto: los números de aviso son correlativos (unos 850 por día), así que se estima. */
+        var max = Math.max.apply(null, out.map(function (x) { return x.id; }).concat([0]));
+        out.forEach(function (x) { x.fecha = Date.now() - (max - x.id) / 850 * DIA; x.aprox = true; });
         return out;
       },
       html: function (s) {
@@ -378,6 +398,7 @@
   function hace(a) {
     if (a.edad == null) return '';
     var d = Math.floor(a.edad);
+    if (a.aprox) return d < 2 ? 'reciente' : 'hace unos ' + d + ' días';
     return d < 1 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días';
   }
   function pintar() {
