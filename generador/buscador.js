@@ -253,7 +253,8 @@
     TEMAS.forEach(function (x) { if (x.peso && x.re.test(cuerpo)) { temas += x.peso; vistos.push(x.nombre); } });
     pts += Math.min(temas, 25);
     if (vistos.length) motivos.push(vistos.slice(0, 4).join(', '));
-    var faltan = FALTAN.filter(function (x) { return x.re.test(cuerpo); }).map(function (x) { return x.nombre; });
+    var yaMias = {}; try { yaMias = JSON.parse(localStorage.getItem('cv-agregadas')) || {}; } catch (e) {}
+    var faltan = FALTAN.filter(function (x) { return !yaMias[x.nombre] && x.re.test(cuerpo); }).map(function (x) { return x.nombre; });
     pts -= Math.min(faltan.length, 3);
 
     var edad = a.fecha ? (Date.now() - a.fecha) / DIA : null;
