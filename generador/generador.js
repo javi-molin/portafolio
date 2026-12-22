@@ -7,6 +7,14 @@
   var aviso = $('aviso'), hoja = $('hoja'), marco = $('marco');
   var A = null, fuera = {}, reloj = null, sacados = 0, META = null;
 
+  /* Lo que el aviso pide y no está en la base, pero Javi confirma que maneja. Queda en este navegador. */
+  var CLAVE_MIAS = 'cv-agregadas';
+  function mias() { try { return JSON.parse(localStorage.getItem(CLAVE_MIAS)) || {}; } catch (e) { return {}; } }
+  function guardarMias(m) { try { localStorage.setItem(CLAVE_MIAS, JSON.stringify(m)); } catch (e) {} }
+  var PROGRAMAS = /^(canva|capcut|sketch|adobe xd|coreldraw|cinema 4d|blender|sketchup|autocad|rhino|3ds max|keyshot|davinci resolve|adobe audition|css|javascript|react|wordpress|shopify|vtex|webflow|wix|magento|salesforce|mailchimp|hubspot|sap|power bi|jira|trello|asana|notion|monday|google ads|meta ads|google analytics)$/i;
+  function seccionDe(x) { return PROGRAMAS.test(x) ? 'programa' : /^portugu/i.test(x) ? 'idioma' : /^licencia/i.test(x) ? 'otro' : 'habilidad'; }
+  var NOMBRE_SECCION = { programa: 'Programas', habilidad: 'Habilidades', idioma: 'Idiomas', otro: 'Otros datos' };
+
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   /* Sin tildes ni mayúsculas, con el mismo largo que el original para poder marcar posiciones. */
   function norm(s) { return Array.prototype.map.call(String(s).normalize('NFC'), function (c) { var n = c.normalize('NFD').charAt(0).toLowerCase(); return n.length === 1 ? n : c; }).join(''); }
@@ -120,21 +128,27 @@
     todos.push({ ps: otras, x: otras[1], s: 90 }, { ps: educacion, x: educacion[educacion.length - 1], s: 95 });
     todos.sort(function (a, b) { return a.s - b.s; }).slice(0, recorte).forEach(function (o) { o.ps.splice(o.ps.indexOf(o.x), 1); });
 
-    var habBase = B.habilidades.map(function (h, i) { return { x: h.x, s: punt(h.t, p), i: i }; }).sort(function (a, b) { return b.s - a.s || a.i - b.i; }).map(function (h) { return h.x; });
+    var M = mias(), pide = {};
+    if (A) A.no.forEach(function (o) { pide[o.x] = o.peso; });
+    var deMias = function (sec) { return Object.keys(M).filter(function (x) { return M[x] === sec; }); };
+    var marca = function (x) { return pide[x] ? '<mark data-id="mia">' + esc(x) + '</mark>' : esc(x); };
+    var habBase = B.habilidades.map(function (h, i) { return { x: h.x, s: punt(h.t, p), i: i }; }).concat(deMias('habilidad').map(function (x, i) { return { x: x, s: pide[x] ? 1 : 0, i: 100 + i }; })).sort(function (a, b) { return b.s - a.s || a.i - b.i; }).map(function (h) { return h.x; });
     var delAviso = act.filter(function (o) { return T[o.id].tipo !== 'programa' && ['ingles', 'uiux', 'marketing', 'innovacion', 'liderazgo', 'sustentabilidad', 'equipos', 'retail'].indexOf(o.id) < 0; }).map(function (o) { return o.x; });
     var hab = habBase.concat(delAviso.filter(function (x) { var k = norm(x); return !habBase.some(function (h) { return norm(h).indexOf(k) > -1; }); }));
     hab = unicos(hab).slice(0, 18);
-    var prog = B.programas.map(function (g, i) { return { x: g.x, s: p[g.t] || 0, i: i }; }).sort(function (a, b) { return b.s - a.s || a.i - b.i; }).map(function (g) { return g.x; });
+    var prog = B.programas.map(function (g, i) { return { x: g.x, s: p[g.t] || 0, i: i }; }).concat(deMias('programa').map(function (x, i) { return { x: x, s: pide[x] ? 0.5 : 0, i: 100 + i }; })).sort(function (a, b) { return b.s - a.s || a.i - b.i; }).map(function (g) { return g.x; });
     var ad = act.filter(function (o) { return o.id === 'adobe'; })[0];
-    var progTxt = (ad ? [ad.x + ' (Photoshop, Illustrator, InDesign)'].concat(prog.filter(function (x) { return ['Photoshop', 'Illustrator', 'InDesign'].indexOf(x) < 0; })) : prog).join(' · ');
+    var progHtml = (ad ? [esc(ad.x + ' (Photoshop, Illustrator, InDesign)')].concat(prog.filter(function (x) { return ['Photoshop', 'Illustrator', 'InDesign'].indexOf(x) < 0; }).map(marca)) : prog.map(marca)).join(' · ');
+    var idiomasHtml = [esc(B.idiomas)].concat(deMias('idioma').map(marca)).join(' · '), otrosM = deMias('otro');
 
     hoja.innerHTML = '<h2>' + esc(B.nombre) + '</h2><p class="t">' + esc(B.titulo) + '</p><p class="c">' + B.contacto.map(esc).join(' · ') + '</p>' +
       '<p class="r">' + esc(resumen) + '</p>' +
       '<h3>Experiencia laboral</h3>' + exp.map(function (o) { return '<h4><b>' + esc(o.e.cargo + ' · ' + o.e.lugar) + '</b> <span>' + esc(o.e.periodo) + '</span></h4><ul>' + o.ps.map(function (x) { return '<li>' + esc(x.q.x) + '</li>'; }).join('') + '</ul>'; }).join('') +
-      '<h3>Habilidades</h3><p>' + hab.map(esc).join(' · ') + '</p>' +
-      '<h3>Programas</h3><p>' + esc(progTxt) + '</p>' +
+      '<h3>Habilidades</h3><p>' + hab.map(marca).join(' · ') + '</p>' +
+      '<h3>Programas</h3><p>' + progHtml + '</p>' +
       '<h3>Educación</h3>' + educacion.map(function (e) { return '<p class="e"><b>' + esc(e.q + (e.d ? ', ' + e.d : '')) + '</b> <span>' + esc(e.a) + '</span></p>'; }).join('') +
-      '<h3>Idiomas</h3><p>' + esc(B.idiomas) + '</p>' +
+      '<h3>Idiomas</h3><p>' + idiomasHtml + '</p>' +
+      (otrosM.length ? '<h3>Otros datos</h3><p>' + otrosM.map(marca).join(' · ') + '</p>' : '') +
       '<h3>Otras experiencias</h3><ul>' + otras.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
     /* Sin cortar "e-commerce" entre dos líneas: al extraer el texto se perdería el guion. */
     hoja.innerHTML = hoja.innerHTML.replace(/e-commerce/gi, '<span class="nw">$&</span>');
@@ -184,20 +198,23 @@
   var NV = ['', 'deseable', 'excluyente'];
   function pintar() {
     var en = {}; Array.prototype.forEach.call(hoja.querySelectorAll('mark'), function (m) { en[m.dataset.id] = 1; });
-    var act = activos(), tot = A.si.length + A.no.length;
+    var act = activos(), tot = A.si.length + A.no.length, M = mias();
+    var pend = A.no.filter(function (o) { return !M[o.x]; }), listas = Object.keys(M);
     var chip = function (o, no) {
       var det = [o.n > 1 ? '×' + o.n : '', NV[o.nivel]].filter(Boolean).join(' · ');
       var in_ = esc(o.x) + (det ? ' <small>' + det + '</small>' : '');
-      return no ? '<li class="chip chip--no">' + in_ + '</li>' : '<li><button type="button" class="chip" data-id="' + o.id + '" aria-pressed="' + !fuera[o.id] + '"' + (T[o.id].r ? ' title="Lo respalda: ' + esc(T[o.id].r) + '"' : '') + '>' + in_ + '</button></li>';
+      if (no) { var sec = seccionDe(o.x); return '<li><button type="button" class="chip chip--no" data-agregar="' + esc(o.x) + '" title="Agregar a ' + NOMBRE_SECCION[sec] + '"><span class="chip__mas" aria-hidden="true">+</span>' + in_ + ' <small class="chip__donde">→ ' + NOMBRE_SECCION[sec] + '</small></button></li>'; }
+      return '<li><button type="button" class="chip" data-id="' + o.id + '" aria-pressed="' + !fuera[o.id] + '"' + (T[o.id].r ? ' title="Lo respalda: ' + esc(T[o.id].r) + '"' : '') + '>' + in_ + '</button></li>';
     };
     var g = function (t, p, c) { return '<div class="grupo"><h3>' + t + '</h3>' + (p ? '<p class="suave">' + p + '</p>' : '') + c + '</div>'; };
     $('analisis').innerHTML =
       '<div>' + (A.cargo ? '<p class="suave">' + esc(A.cargo) + '</p>' : '') +
-      '<p class="cuenta">' + (tot ? 'Puedes respaldar ' + A.si.length + ' de ' + tot + ' palabras clave' : 'No reconocí palabras clave. Pega el aviso completo.') + '</p>' +
+      '<p class="cuenta">' + (tot ? 'Puedes respaldar ' + (tot - pend.length) + ' de ' + tot + ' palabras clave' : 'No reconocí palabras clave. Pega el aviso completo.') + '</p>' +
       (tot ? '<p class="suave">' + act.filter(function (o) { return en[o.id]; }).length + ' ya aparecen en este CV.</p>' : '') + '</div>' +
       (A.ingles ? g('El aviso está en inglés', 'Este CV sale en español. Usa “Copiar pedido para Claude” para la versión en inglés.', '') : '') +
       (A.si.length ? g('Las tienes', 'Toca una para sacarla del CV.', '<ul class="chips">' + A.si.map(function (o) { return chip(o); }).join('') + '</ul>') : '') +
-      (A.no.length ? g('Las pide y no están en tu información', 'No se agregan al CV. Si alguna es verdad, súmala a tu documento.', '<ul class="chips">' + A.no.map(function (o) { return chip(o, 1); }).join('') + '</ul>') : '') +
+      (pend.length ? g('Las pide y no están en tu información', 'Si manejas alguna, tócala y se suma al CV donde corresponde. Agrega solo lo que sea verdad.', '<ul class="chips">' + pend.map(function (o) { return chip(o, 1); }).join('') + '</ul>') : '') +
+      (listas.length ? g('Agregadas por ti', 'Quedan guardadas en este navegador para los próximos avisos. Toca una para quitarla.', '<ul class="chips">' + listas.map(function (x) { return '<li><button type="button" class="chip chip--mia" data-quitar="' + esc(x) + '" title="Quitar del CV">' + esc(x) + ' <small>' + NOMBRE_SECCION[M[x]] + '</small><span class="chip__x" aria-hidden="true">×</span></button></li>'; }).join('') + '</ul>') : '') +
       (A.revisar.length ? g('Revisa antes de postular', '', '<ul class="revisar">' + A.revisar.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>') : '') +
       (A.blandas.length ? g('Habilidades blandas', 'Mejor contarlas con un ejemplo en el correo o la entrevista: ' + esc(A.blandas.join(', ').toLowerCase()) + '.', '') : '') +
       (A.otras.length ? g('Otras palabras que se repiten', esc(A.otras.join(', ')) + '.', '') : '');
@@ -262,6 +279,16 @@
   $('enlace').addEventListener('paste', function () { setTimeout(function () { if (LECTOR.limpiarEnlace($('enlace').value)) leerEnlace(); }, 0); });
   $('limpiar').addEventListener('click', function () { aviso.value = ''; $('enlace').value = ''; META = null; turno++; estado.hidden = true; fuera = {}; correr(); aviso.focus(); });
   $('analisis').addEventListener('click', function (e) {
+    var a = e.target.closest('[data-agregar],[data-quitar]');
+    if (a) {
+      var M = mias(), x = a.dataset.agregar || a.dataset.quitar;
+      if (a.dataset.agregar) M[x] = seccionDe(x); else delete M[x];
+      guardarMias(M); ajustar(); pintar();
+      avisar(a.dataset.agregar ? x + ' agregado a ' + NOMBRE_SECCION[M[x]] + '.' : x + ' quitado del CV.');
+      var sig = $('analisis').querySelector(a.dataset.agregar ? '[data-quitar="' + x.replace(/"/g, '\\"') + '"]' : '[data-agregar="' + x.replace(/"/g, '\\"') + '"]') || $('analisis').querySelector('[data-agregar]');
+      if (sig) sig.focus();
+      return;
+    }
     var b = e.target.closest('[data-id]'); if (!b) return;
     var id = b.dataset.id; fuera[id] = !fuera[id]; ajustar(); pintar();
     var q = $('analisis').querySelector('[data-id="' + id + '"]'); if (q) q.focus();
@@ -285,7 +312,7 @@
   $('texto').addEventListener('click', function () { copiar(textoCV(), 'CV copiado como texto.'); });
   $('claude').addEventListener('click', function () {
     var base = B.experiencia.map(function (e) { return e.cargo + ', ' + e.lugar + ' (' + e.periodo + ')\n' + e.puntos.map(function (q) { return '- ' + q.x; }).join('\n'); }).join('\n\n');
-    copiar('Ajusta mi CV a este aviso. Usa solo mi información real: puedes reordenar y cambiar palabras por las del aviso cuando signifiquen lo mismo, pero no agregues experiencia, programas, cifras ni cargos que no estén abajo. Mis más de 4 años son de diseño en general, no de retail. Si falta algo que el aviso pide, dímelo aparte. Debe caber en una página y estar en el idioma del aviso.\n\nAVISO\n' + (aviso.value.trim() || '(pega aquí el aviso)') + '\n\nCV ACTUAL\n' + textoCV() + '\n\nTODA MI EXPERIENCIA\n' + base, 'Pedido copiado. Pégalo en un chat con Claude.');
+    copiar('Ajusta mi CV a este aviso. Usa solo mi información real: puedes reordenar y cambiar palabras por las del aviso cuando signifiquen lo mismo, pero no agregues experiencia, programas, cifras ni cargos que no estén abajo. Mis más de 4 años son de diseño en general, no de retail. Si falta algo que el aviso pide, dímelo aparte. Debe caber en una página y estar en el idioma del aviso.\n\nAVISO\n' + (aviso.value.trim() || '(pega aquí el aviso)') + '\n\nCV ACTUAL\n' + textoCV() + '\n\nTODA MI EXPERIENCIA\n' + base + (Object.keys(mias()).length ? '\n\nTAMBIÉN MANEJO (confirmado por mí)\n' + Object.keys(mias()).join(', ') : ''), 'Pedido copiado. Pégalo en un chat con Claude.');
   });
   $('pdf').addEventListener('click', function () {
     var t = document.title, c = A && A.empresa ? ' - ' + A.empresa.replace(/[^\wáéíóúñÁÉÍÓÚÑ ]+/g, ' ').trim().slice(0, 40) : A && A.cargo ? ' - ' + A.cargo.replace(/[^\wáéíóúñÁÉÍÓÚÑ ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 50) : '';

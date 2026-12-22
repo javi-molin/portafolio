@@ -57,3 +57,9 @@ Página de uso personal, sin enlace desde el sitio y marcada para que Google no 
 ## Créditos
 
 Las fotos de modelos y producto son material de las marcas; el diseño, la composición y los originales son de Javi Molin, salvo donde se indica otra autoría. Los créditos de cada proyecto aparecen en su ficha.
+
+## Palabras agregadas a mano (generador)
+- En "Las pide y no están en tu información", cada palabra es un botón: al tocarla se suma al CV en Programas, Habilidades, Idiomas u "Otros datos" (licencia de conducir).
+- Se guardan en el navegador (`localStorage` `cv-agregadas`) y valen para los próximos avisos; se quitan en "Agregadas por ti".
+- No cambian `cv-base.js`: si son definitivas, pásalas a la base para que estén en todos los equipos.
+- El buscador deja de mostrarlas en "También pide".
